@@ -27,9 +27,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   private addBackground(): void {
-    const bg = this.add.graphics();
-    bg.fillStyle(0xd4c4a8, 1);
-    bg.fillRect(0, 0, 750, 1334);
+    this.add.image(375, 667, 'bg_main');
 
     // 装饰性草地和石头
     for (let i = 0; i < 4; i++) {
@@ -182,6 +180,17 @@ export class MainMenuScene extends Phaser.Scene {
 
       const node = this.add.image(0, 0, texture).setScale(1);
       container.add(node);
+
+      // 入场弹跳动画
+      container.setScale(0);
+      this.tweens.add({
+        targets: container,
+        scaleX: 1,
+        scaleY: 1,
+        duration: 320,
+        delay: i * 100,
+        ease: 'Back.easeOut',
+      });
 
       if (!isBoss) {
         const numText = this.add.text(0, 5, `${levelId}`, {

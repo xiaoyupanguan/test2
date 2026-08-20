@@ -85,9 +85,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private addBackground(): void {
-    const bg = this.add.graphics();
-    bg.fillStyle(0xd4c4a8, 1);
-    bg.fillRect(0, 0, 750, 1334);
+    this.add.image(375, 667, 'bg_main');
 
     // 装饰
     this.add.image(150, 300, 'deco_grass').setAlpha(0.4).setScale(0.8);
@@ -187,10 +185,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private prepareWords(): void {
-    const allWords = getWordsByCategory(this.levelConfig.category);
-    // 随机打乱并选取指定数量
+    // 使用用户当前选择的词库类别，而不是关卡配置里的固定类别
+    const allWords = getWordsByCategory(PlayerData.currentCategory);
+    // 随机打乱并选取指定数量（词库不足时取全部）
     const shuffled = Phaser.Utils.Array.Shuffle([...allWords]);
-    this.words = shuffled.slice(0, this.levelConfig.wordCount);
+    this.words = shuffled.slice(0, Math.min(this.levelConfig.wordCount, shuffled.length));
   }
 
   private spawnWord(): void {
@@ -230,11 +229,24 @@ export class GameScene extends Phaser.Scene {
         fontFamily: 'Arial, "Microsoft YaHei", sans-serif',
         color: '#ffffff',
         fontStyle: 'bold',
+        stroke: '#5c4033',
+        strokeThickness: 4,
       }).setOrigin(0.5);
 
       container.add([bg, text]);
       container.setSize(tileSize, tileSize);
       container.setInteractive();
+
+      // 入场弹跳动画
+      container.setScale(0);
+      this.tweens.add({
+        targets: container,
+        scaleX: 1,
+        scaleY: 1,
+        duration: 320,
+        delay: index * 70,
+        ease: 'Back.easeOut',
+      });
 
       const tile: WordTile = {
         char,
@@ -267,32 +279,33 @@ export class GameScene extends Phaser.Scene {
   private startDrawing(tile: WordTile): void {
     this.isDrawing = true;
     this.selectedTiles = [tile];
-    tile.selected = true;
-    tile.bg.setTexture('hex_yellow');
+    this.selectTile(tile);
     this.drawConnections();
   }
 
   private onTileHover(tile: WordTile): void {
     if (tile.selected) {
-      // 如果回退到最后一个已选字块，允许撤销
-      if (this.selectedTiles.length > 1 && this.selectedTiles[this.selectedTiles.length - 2] === tile) {
-        const removed = this.selectedTiles.pop()!;
-        removed.selected = false;
-        removed.bg.setTexture('hex_blue');
-        this.drawConnections();
-      }
+      // 已选中的字块不做处理，避免划线经过时误撤销、路径“重新开始”
       return;
     }
 
-    // 检查是否和最后一个已选字块相邻（距离不太远）
-    const lastTile = this.selectedTiles[this.selectedTiles.length - 1];
-    const dist = Phaser.Math.Distance.Between(lastTile.x, lastTile.y, tile.x, tile.y);
-    if (dist < 220) {
-      this.selectedTiles.push(tile);
-      tile.selected = true;
-      tile.bg.setTexture('hex_yellow');
-      this.drawConnections();
-    }
+    // 未选中的字块直接加入路径，不限制空间距离，允许“隔过”中间字连接后面的字
+    this.selectedTiles.push(tile);
+    this.selectTile(tile);
+    this.drawConnections();
+  }
+
+  private selectTile(tile: WordTile): void {
+    tile.selected = true;
+    tile.bg.setTexture('hex_yellow');
+    this.tweens.add({
+      targets: tile.container,
+      scaleX: 1.08,
+      scaleY: 1.08,
+      duration: 120,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    });
   }
 
   private updateDrawLine(endX: number, endY: number): void {

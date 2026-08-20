@@ -14,9 +14,7 @@ export class EnhanceScene extends Phaser.Scene {
   }
 
   private addBackground(): void {
-    const bg = this.add.graphics();
-    bg.fillStyle(0xd4c4a8, 1);
-    bg.fillRect(0, 0, 750, 1334);
+    this.add.image(375, 667, 'bg_main');
   }
 
   private addHeader(): void {
